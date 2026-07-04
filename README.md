@@ -2,6 +2,18 @@
 
 Repositorio publico dos pets to-RusH para baixar e instalar individualmente no Codex.
 
+## Baixar agora
+
+- [Instalador-Pets-Windows.zip](Instalador-Pets-Windows.zip)
+- [Catálogo completo](CATALOGO.md)
+- [Checksums SHA-256](CHECKSUMS-SHA256.txt)
+
+## Prints do instalador
+
+![Tela principal do instalador](docs/screenshots/instalador-principal.svg)
+
+![Opções quando o pet já existe](docs/screenshots/instalador-conflito.svg)
+
 ## Downloads
 
 | Pet | Preview | Download individual | Arquivos |
@@ -89,8 +101,8 @@ Resumo rapido com o instalador:
 
 1. Baixe `Instalador-Pets-Windows.zip`.
 2. Extraia o ZIP e abra `Instalador-Pets.exe`.
-3. Baixe o `.zip` do pet desejado na tabela acima, sem extrair.
-4. No instalador, clique em `Selecionar ZIP`, escolha o pacote do pet e clique em `Instalar pet`.
+3. Clique em `Carregar pets do repositório` para baixar direto pelo programa, ou baixe o `.zip` do pet desejado na tabela acima sem extrair.
+4. No instalador, escolha o pet no catálogo ou clique em `Selecionar ZIP`, depois clique em `Instalar pet`.
 5. Reinicie o Codex se ele ja estiver aberto.
 
 Python nao e necessario para usar o instalador pronto. Veja o passo a passo
@@ -120,5 +132,7 @@ No Windows, a pasta final deve ficar assim:
 - `installer/`: código-fonte, testes e build do instalador portátil.
 - `Instalador-Pets-Windows.zip`: executável portátil para Windows.
 - `INSTRUCOES.md`: índice dos métodos de instalação.
+- `CATALOGO.md`: catálogo completo com preview e downloads.
+- `CHECKSUMS-SHA256.txt`: checksums para conferir downloads.
 
 Os arquivos nas pastas antigas de criacao ficam fora do Git; so os pacotes finais entram no repositorio publico.

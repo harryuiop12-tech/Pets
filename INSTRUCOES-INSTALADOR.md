@@ -22,7 +22,20 @@ continuar, use **Mais informações** e **Executar assim mesmo**.
 
 ## Instalar um pet
 
-1. Volte para a lista de pets no [README](README.md).
+Você pode instalar de duas formas pelo mesmo programa.
+
+### Baixando pelo próprio instalador
+
+1. Clique em **Carregar pets do repositório**.
+2. Escolha um pet na lista.
+3. Confira o preview, o nome, o ID e o destino.
+4. Clique em **Baixar selecionado**.
+5. Quando o pacote for validado, clique em **Instalar pet**.
+6. Reinicie o Codex se ele já estiver aberto.
+
+### Usando um ZIP baixado manualmente
+
+1. Volte para a lista de pets no [README](README.md) ou no [CATALOGO](CATALOGO.md).
 2. Baixe o ZIP individual do pet desejado, sem extraí-lo.
    Exemplo: `rainbow-hope.zip`, `kogure-chibi.zip` ou `downloads/fusões/sardonyx.zip`.
 3. No instalador, clique em **Selecionar ZIP**.
@@ -60,6 +73,13 @@ Quando o pet já existe:
 4. Use **Instalar como cópia** quando quiser dar outro nome ao pet baixado.
 
 O programa não altera outros pets fora da pasta de destino exibida na tela.
+
+## Abrir pasta e desinstalar
+
+- **Abrir pasta dos pets** abre `%USERPROFILE%\.codex\pets` no Explorador de Arquivos.
+- **Desinstalar pet** lista os IDs instalados e remove o pet escolhido após confirmação.
+
+Use a desinstalação apenas para pets que você realmente deseja remover da pasta do Codex.
 
 ## Caminho antigo manual
 
@@ -116,6 +136,19 @@ O spritesheet e a descrição permanecem os mesmos.
   `%USERPROFILE%\.codex\pets`.
 - **Pet não aparece:** reinicie o Codex.
 - **Aviso do SmartScreen:** confira a origem antes de permitir a execução.
+
+## Conferir o download
+
+Use [CHECKSUMS-SHA256.txt](CHECKSUMS-SHA256.txt) para comparar o SHA-256 do
+instalador e dos pacotes ZIP. No PowerShell:
+
+```powershell
+Get-FileHash .\Instalador-Pets-Windows.zip -Algorithm SHA256
+```
+
+O executável ainda não é assinado digitalmente. Para reduzir o aviso do
+SmartScreen seria necessário um certificado de assinatura de código emitido por
+uma autoridade confiável.
 
 ## Requisitos para recompilar
 

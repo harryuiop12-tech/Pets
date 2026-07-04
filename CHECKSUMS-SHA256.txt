@@ -1,0 +1,22 @@
+# Checksums SHA-256
+
+Use este arquivo para conferir se o download veio completo.
+
+| Arquivo | Tamanho | SHA-256 |
+| --- | ---: | --- |
+| `Instalador-Pets-Windows.zip` | 12005647 bytes | `f576e7bab1c84c73f109b10b97e06d863e1fb702b1ba00c0d18b0284e059688c` |
+| `downloads/kogure-chibi.zip` | 1746155 bytes | `09adaa44ab98cebbc20b01e412a78b09fab42ecde107b7bdf533437d9cddeeff` |
+| `downloads/zuko-chibi.zip` | 1817008 bytes | `bd6eae25735977f311b12cc3085f56d29c8fcea5e0748b38f68b940ea18368c0` |
+| `downloads/fusões/kogure-zuko.zip` | 1785569 bytes | `b1684532cff86eaa7a0d8809264827cef954684e08303b6e81ebfa085919cbe7` |
+| `downloads/fusões/zuko-kogure.zip` | 1175581 bytes | `7996300ae504d5770d06e5d9f61be0924156765cb5291eb4ebbde6291df31c3d` |
+| `downloads/rainbow-hope.zip` | 1644996 bytes | `2abc06429e0cff6347184a260ef361a91af6d1f9aa7d3b2a04c8802cad438fe1` |
+| `downloads/natsu-chibi.zip` | 2221513 bytes | `f152c9f439a96d407ea88e7860ae5d8a83c5cbfc595bd113f231335083e932a3` |
+| `downloads/arco-iris-2-0.zip` | 1702037 bytes | `c843aa23df01835a666402f92a75d88b0bbd3d423a23a627505c7d03c302eaea` |
+| `downloads/pokemon-ranger-guardian-signs.zip` | 2012489 bytes | `aed47dce3cd3af247b57cdd7af0c1822fd59dc9001d5c8c97c3d1427d28de059` |
+| `downloads/steven-filme.zip` | 2115550 bytes | `3d69ede37af0194d24a001dc3c92f67e7d47bebf2d25b5ced3e170fad2efb9ac` |
+| `downloads/fusões/natsu-ranger.zip` | 1417244 bytes | `fde12600a90f6f7a029183225d1390621b3c885b9d07b35d51bf8555fc42516b` |
+| `downloads/fusões/ranger-natsu.zip` | 2060219 bytes | `2dbf44a5e768f49c9b4f041552f760095bf6b413bd4ebc16edd08c7023aae659` |
+| `downloads/fusões/obsidiana.zip` | 2167248 bytes | `64a60e5071377cb43560cb00f628f982eca15a1666d24e5d158e6da18c8d0639` |
+| `downloads/fusões/pedra-do-sol.zip` | 1394962 bytes | `31f660458f632a546dba34b599026c114ee1b1138a60d2df51faeed17d1f418a` |
+| `downloads/fusões/quartzo-fume.zip` | 1770515 bytes | `0f0656702f4cc115dccf08ff9cdc2a72b0d086e8e4f99eea291a5725c0534a4c` |
+| `downloads/fusões/sardonyx.zip` | 2094564 bytes | `412298d78cfd6b5cea4142d2e2e37b3690d5db5f242a8be1ca7cc2a0bb9c2cb1` |

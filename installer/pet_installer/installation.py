@@ -105,6 +105,20 @@ def update_existing(package: PetPackage, pets_root: Path) -> Path:
     return destination
 
 
+def uninstall_pet(pet_id: str, pets_root: Path) -> Path:
+    if not PET_ID_PATTERN.fullmatch(pet_id):
+        raise InstallationError("O ID do pet e invalido.")
+    pets_root = Path(pets_root)
+    destination = pets_root / pet_id
+    if not destination.is_dir():
+        raise InstallationError(f"O pet {pet_id} nao esta instalado.")
+    try:
+        _remove_path(destination)
+    except OSError as exc:
+        raise InstallationError(f"Nao foi possivel remover {pet_id}: {exc}") from exc
+    return destination
+
+
 def install_copy(
     package: PetPackage,
     pets_root: Path,
