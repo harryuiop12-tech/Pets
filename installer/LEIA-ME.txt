@@ -1,9 +1,16 @@
 INSTALADOR PORTATIL DE PETS PARA O CODEX
 
 1. Execute Instalador-Pets.exe.
-2. Selecione o arquivo ZIP do pet baixado do repositorio Pets.
-3. Confira o nome e o destino exibidos.
+2. Clique em "Carregar pets do repositorio" para escolher e baixar um pet.
+   Se preferir, clique em "Selecionar ZIP" e escolha um pacote ja baixado.
+3. Confira o preview, o nome, o ID e o destino exibidos.
 4. Clique em "Instalar pet".
+
+Outras opcoes:
+- "Abrir pasta dos pets" abre a pasta local do Codex.
+- "Desinstalar pet" remove um pet instalado apos confirmacao.
+- Se o pet ja existir, o programa pode verificar tamanho em bits, atualizar ou
+  instalar como copia com outro nome.
 
 O programa instala em:
 %USERPROFILE%\.codex\pets

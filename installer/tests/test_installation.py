@@ -11,6 +11,7 @@ from installer.pet_installer.installation import (
     install_copy,
     install_new,
     slugify_display_name,
+    uninstall_pet,
     update_existing,
 )
 from installer.pet_installer.package import validate_pet_zip
@@ -130,6 +131,22 @@ class InstallationTests(unittest.TestCase):
             slugify_display_name("  Fusão   Azul  "),
             "fusao-azul",
         )
+
+    def test_uninstalls_existing_pet(self) -> None:
+        installed = install_new(self.package, self.pets_root)
+
+        removed = uninstall_pet("rainbow-hope", self.pets_root)
+
+        self.assertEqual(removed, installed)
+        self.assertFalse(installed.exists())
+
+    def test_uninstall_rejects_unknown_pet(self) -> None:
+        with self.assertRaisesRegex(InstallationError, "nao esta instalado"):
+            uninstall_pet("rainbow-hope", self.pets_root)
+
+    def test_uninstall_rejects_invalid_id(self) -> None:
+        with self.assertRaisesRegex(InstallationError, "invalido"):
+            uninstall_pet("../rainbow-hope", self.pets_root)
 
     def _temporary_entries(self) -> list[str]:
         if not self.pets_root.exists():

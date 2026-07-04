@@ -1,10 +1,21 @@
 from __future__ import annotations
 
+import os
+import tempfile
 import tkinter as tk
+import urllib.parse
+import urllib.request
 from enum import StrEnum
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
+from .catalog import (
+    CatalogError,
+    CatalogPet,
+    download_catalog_pet,
+    installed_pet_ids,
+    load_catalog_url,
+)
 from .comparison import (
     compare_size_maps,
     directory_size_map,
@@ -15,6 +26,7 @@ from .installation import (
     default_pets_root,
     install_copy,
     install_new,
+    uninstall_pet,
     update_existing,
 )
 from .package import PackageError, PetPackage, validate_pet_zip
@@ -108,10 +120,14 @@ class InstallerApp:
         self.pets_root = Path(pets_root) if pets_root else default_pets_root()
         self.package: PetPackage | None = None
         self.selected_path: Path | None = None
+        self.catalog_pets: list[CatalogPet] = []
+        self.catalog_by_label: dict[str, CatalogPet] = {}
+        self.preview_image: tk.PhotoImage | None = None
+        self.preview_dir = Path(tempfile.gettempdir()) / "instalador-pets-previews"
 
         root.title("Instalador de Pets do Codex")
-        root.geometry("660x390")
-        root.minsize(580, 360)
+        root.geometry("820x560")
+        root.minsize(760, 520)
 
         style = ttk.Style(root)
         if "vista" in style.theme_names():
@@ -130,44 +146,84 @@ class InstallerApp:
         ).grid(row=0, column=0, sticky="w")
         ttk.Label(
             container,
-            text="Selecione um pacote ZIP baixado do repositório Pets.",
+            text="Selecione um pacote ZIP ou baixe um pet direto do repositório Pets.",
         ).grid(row=1, column=0, sticky="w", pady=(4, 20))
 
+        source = ttk.Frame(container)
+        source.grid(row=2, column=0, sticky="ew")
+        source.columnconfigure(1, weight=1)
         ttk.Button(
-            container,
+            source,
             text="Selecionar ZIP",
             command=self.select_zip,
-        ).grid(row=2, column=0, sticky="w")
+        ).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        ttk.Button(
+            source,
+            text="Carregar pets do repositório",
+            command=self.load_repository_catalog,
+        ).grid(row=0, column=1, sticky="w")
+
+        catalog = ttk.Frame(container)
+        catalog.grid(row=3, column=0, sticky="ew", pady=(12, 0))
+        catalog.columnconfigure(0, weight=1)
+        self.catalog_var = tk.StringVar()
+        self.catalog_combo = ttk.Combobox(
+            catalog,
+            textvariable=self.catalog_var,
+            state="disabled",
+            values=[],
+        )
+        self.catalog_combo.grid(row=0, column=0, sticky="ew", padx=(0, 8))
+        self.catalog_combo.bind("<<ComboboxSelected>>", self._catalog_selected)
+        self.download_button = ttk.Button(
+            catalog,
+            text="Baixar selecionado",
+            command=self.download_selected_catalog_pet,
+            state="disabled",
+        )
+        self.download_button.grid(row=0, column=1)
 
         details = ttk.LabelFrame(container, text="Pacote selecionado", padding=14)
-        details.grid(row=3, column=0, sticky="nsew", pady=18)
+        details.grid(row=4, column=0, sticky="nsew", pady=18)
         details.columnconfigure(1, weight=1)
         self.file_value = self._detail_row(details, 0, "Arquivo")
         self.pet_value = self._detail_row(details, 1, "Pet")
         self.id_value = self._detail_row(details, 2, "ID")
         self.destination_value = self._detail_row(details, 3, "Destino")
+        self.preview_label = ttk.Label(details, text="Preview")
+        self.preview_label.grid(row=0, column=2, rowspan=4, padx=(16, 0))
 
         self.status_var = tk.StringVar(value="Aguardando seleção de um pacote.")
         ttk.Label(
             container,
             textvariable=self.status_var,
-            wraplength=600,
-        ).grid(row=4, column=0, sticky="w", pady=(0, 16))
+            wraplength=760,
+        ).grid(row=5, column=0, sticky="w", pady=(0, 16))
 
         actions = ttk.Frame(container)
-        actions.grid(row=5, column=0, sticky="e")
+        actions.grid(row=6, column=0, sticky="e")
+        ttk.Button(
+            actions,
+            text="Abrir pasta dos pets",
+            command=self.open_pets_folder,
+        ).grid(row=0, column=0, padx=(0, 8))
+        ttk.Button(
+            actions,
+            text="Desinstalar pet",
+            command=self.uninstall_prompt,
+        ).grid(row=0, column=1, padx=(0, 8))
         ttk.Button(
             actions,
             text="Fechar",
             command=root.destroy,
-        ).grid(row=0, column=0, padx=(0, 8))
+        ).grid(row=0, column=2, padx=(0, 8))
         self.install_button = ttk.Button(
             actions,
             text="Instalar pet",
             command=self.install_selected,
             state="disabled",
         )
-        self.install_button.grid(row=0, column=1)
+        self.install_button.grid(row=0, column=3)
 
     def _detail_row(
         self,
@@ -215,6 +271,77 @@ class InstallerApp:
         )
         self.status_var.set("Pacote validado. Pronto para instalar.")
         self.install_button.configure(state="normal")
+        self._load_preview_for_pet(package.pet_id)
+
+    def load_repository_catalog(self) -> None:
+        try:
+            self.catalog_pets = load_catalog_url()
+        except CatalogError as exc:
+            messagebox.showerror("Catálogo indisponível", str(exc), parent=self.root)
+            return
+        self.catalog_by_label = {
+            f"{pet.display_name} ({pet.pet_id})": pet
+            for pet in self.catalog_pets
+        }
+        labels = list(self.catalog_by_label)
+        self.catalog_combo.configure(values=labels, state="readonly")
+        self.download_button.configure(state="normal" if labels else "disabled")
+        if labels:
+            self.catalog_var.set(labels[0])
+            self._catalog_selected()
+        self.status_var.set(f"Catálogo carregado com {len(labels)} pets.")
+
+    def _catalog_selected(self, _event: object | None = None) -> None:
+        pet = self.catalog_by_label.get(self.catalog_var.get())
+        if pet is None:
+            return
+        self.pet_value.configure(text=pet.display_name)
+        self.id_value.configure(text=pet.pet_id)
+        self.file_value.configure(text=pet.download_name)
+        self.destination_value.configure(text=str(self.pets_root / pet.pet_id))
+        self.status_var.set("Pet do catálogo selecionado. Baixe para instalar.")
+        self._load_preview_for_pet(pet.pet_id)
+
+    def download_selected_catalog_pet(self) -> None:
+        pet = self.catalog_by_label.get(self.catalog_var.get())
+        if pet is None:
+            return
+        try:
+            package_path = download_catalog_pet(
+                pet,
+                Path.home() / "Downloads" / "Pets",
+            )
+            self._load_package(package_path)
+        except CatalogError as exc:
+            messagebox.showerror("Download falhou", str(exc), parent=self.root)
+
+    def _load_preview_for_pet(self, pet_id: str) -> None:
+        pet = next((item for item in self.catalog_pets if item.pet_id == pet_id), None)
+        if pet is None:
+            self.preview_label.configure(text="Preview indisponível", image="")
+            self.preview_image = None
+            return
+        self.preview_dir.mkdir(parents=True, exist_ok=True)
+        preview_path = self.preview_dir / f"{pet_id}.gif"
+        if not preview_path.exists():
+            preview_url = (
+                "https://raw.githubusercontent.com/Rainbow-Hope/Pets/main/"
+                + urllib.parse.quote(pet.preview_path, safe="/")
+            )
+            try:
+                with urllib.request.urlopen(preview_url, timeout=20) as response:
+                    preview_path.write_bytes(response.read())
+            except OSError:
+                self.preview_label.configure(text="Preview indisponível", image="")
+                self.preview_image = None
+                return
+        try:
+            self.preview_image = tk.PhotoImage(file=str(preview_path))
+        except tk.TclError:
+            self.preview_label.configure(text="Preview indisponível", image="")
+            self.preview_image = None
+            return
+        self.preview_label.configure(image=self.preview_image, text="")
 
     def install_selected(self) -> None:
         if self.package is None:
@@ -338,6 +465,40 @@ class InstallerApp:
             "Cópia instalada",
             f"A cópia foi instalada em:\n{destination}",
         )
+
+    def open_pets_folder(self) -> None:
+        self.pets_root.mkdir(parents=True, exist_ok=True)
+        os.startfile(self.pets_root)
+
+    def uninstall_prompt(self) -> None:
+        installed = sorted(installed_pet_ids(self.pets_root))
+        if not installed:
+            messagebox.showinfo(
+                "Nenhum pet encontrado",
+                "Nenhum pet instalado foi encontrado na pasta de pets.",
+                parent=self.root,
+            )
+            return
+        pet_id = simpledialog.askstring(
+            "Desinstalar pet",
+            "Digite o ID do pet para remover:\n\n" + "\n".join(installed),
+            parent=self.root,
+        )
+        if pet_id is None:
+            return
+        pet_id = pet_id.strip()
+        if not messagebox.askyesno(
+            "Confirmar desinstalação",
+            f"Remover o pet {pet_id}?",
+            parent=self.root,
+        ):
+            return
+        try:
+            removed = uninstall_pet(pet_id, self.pets_root)
+        except InstallationError as exc:
+            self._show_install_error(exc)
+            return
+        self._show_success("Pet removido", f"{pet_id} foi removido de:\n{removed}")
 
     def _show_install_error(self, error: InstallationError) -> None:
         self.status_var.set("A instalação não foi concluída.")
