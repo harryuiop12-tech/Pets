@@ -20,6 +20,12 @@ Baixe o ZIP da edição desejada, extraia a pasta inteira e execute o `.exe`
 dentro dela. Não mova somente o `.exe`: mantenha juntos `config.json`, a pasta
 `pets` e os documentos da edição.
 
+Os binários portáteis são publicados sem assinatura digital por padrão. O
+Windows SmartScreen pode avisar na primeira execução; confira o SHA-256 em
+[CHECKSUMS-SHA256.txt](CHECKSUMS-SHA256.txt). Quem tiver certificado de
+assinatura de código pode usar `desktop-pets/sign-portable.ps1` para assinar os
+`.exe` gerados. Os ZIPs ficam conferíveis por SHA-256.
+
 ## Prints do instalador
 
 ![Tela principal do instalador](docs/screenshots/instalador-principal.svg)

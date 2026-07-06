@@ -104,3 +104,34 @@ fn portable_release_has_download_zips_and_checksums() {
         );
     }
 }
+
+#[test]
+fn package_assets_include_icons_and_optional_signing_script() {
+    let root = repository_root();
+    let icons = root
+        .join("desktop-pets")
+        .join("package-assets")
+        .join("icons");
+
+    for icon in [
+        "desktop-pets-normal.ico",
+        "desktop-pets-micro.ico",
+        "desktop-pets-nano.ico",
+        "desktop-pets-pico.ico",
+    ] {
+        let path = icons.join(icon);
+        assert!(path.is_file(), "missing icon {}", path.display());
+        assert!(
+            path.metadata().expect("icon metadata").len() > 100,
+            "icon is unexpectedly small: {}",
+            path.display()
+        );
+    }
+
+    assert!(
+        root.join("desktop-pets")
+            .join("sign-portable.ps1")
+            .is_file(),
+        "missing optional signing script"
+    );
+}

@@ -156,6 +156,11 @@ $NormalAtlas = Join-Path $RainbowSource 'spritesheet.webp'
 $MicroAtlas = Join-Path $ProjectRoot 'package-assets\light-atlases\micro.webp'
 $NanoAtlas = Join-Path $ProjectRoot 'package-assets\light-atlases\nano.webp'
 $PicoAtlas = Join-Path $ProjectRoot 'package-assets\light-atlases\pico.webp'
+$IconRoot = Join-Path $ProjectRoot 'package-assets\icons'
+$NormalIcon = Join-Path $IconRoot 'desktop-pets-normal.ico'
+$MicroIcon = Join-Path $IconRoot 'desktop-pets-micro.ico'
+$NanoIcon = Join-Path $IconRoot 'desktop-pets-nano.ico'
+$PicoIcon = Join-Path $IconRoot 'desktop-pets-pico.ico'
 
 foreach ($Required in @(
     $Readme,
@@ -165,7 +170,11 @@ foreach ($Required in @(
     $NormalAtlas,
     $MicroAtlas,
     $NanoAtlas,
-    $PicoAtlas
+    $PicoAtlas,
+    $NormalIcon,
+    $MicroIcon,
+    $NanoIcon,
+    $PicoIcon
 )) {
     if (-not (Test-Path -LiteralPath $Required -PathType Leaf)) {
         throw "Arquivo obrigatório ausente: $Required"
@@ -176,10 +185,10 @@ Copy-Item -LiteralPath $Readme -Destination (Join-Path $OutputRoot 'LEIA-ME.txt'
 Copy-Item -LiteralPath $Differences -Destination (Join-Path $OutputRoot 'DIFERENCAS-ENTRE-EDICOES.txt')
 
 $Packages = @(
-    @{ Relative = 'Normal';       Executable = 'DesktopPets.exe';      Atlas = $NormalAtlas },
-    @{ Relative = 'Leves\Micro'; Executable = 'DesktopPetsMicro.exe'; Atlas = $MicroAtlas },
-    @{ Relative = 'Leves\Nano';  Executable = 'DesktopPetsNano.exe';  Atlas = $NanoAtlas },
-    @{ Relative = 'Leves\Pico';  Executable = 'DesktopPetsPico.exe';  Atlas = $PicoAtlas }
+    @{ Relative = 'Normal';       Executable = 'DesktopPets.exe';      Atlas = $NormalAtlas; Icon = $NormalIcon },
+    @{ Relative = 'Leves\Micro'; Executable = 'DesktopPetsMicro.exe'; Atlas = $MicroAtlas; Icon = $MicroIcon },
+    @{ Relative = 'Leves\Nano';  Executable = 'DesktopPetsNano.exe';  Atlas = $NanoAtlas; Icon = $NanoIcon },
+    @{ Relative = 'Leves\Pico';  Executable = 'DesktopPetsPico.exe';  Atlas = $PicoAtlas; Icon = $PicoIcon }
 )
 
 $DefaultConfig = @'
@@ -214,6 +223,7 @@ foreach ($Package in $Packages) {
     Copy-Item -LiteralPath $BuiltExecutable -Destination (Join-Path $PackageRoot $Package.Executable)
     Copy-Item -LiteralPath $Readme -Destination (Join-Path $PackageRoot 'LEIA-ME.txt')
     Copy-Item -LiteralPath $Differences -Destination (Join-Path $PackageRoot 'DIFERENCAS-ENTRE-EDICOES.txt')
+    Copy-Item -LiteralPath $Package.Icon -Destination (Join-Path $PackageRoot 'DesktopPets.ico')
     Copy-Item -LiteralPath (Join-Path $RainbowSource 'pet.json') -Destination (Join-Path $PetRoot 'pet.json')
     Copy-Item -LiteralPath $Package.Atlas -Destination (Join-Path $PetRoot 'spritesheet.webp')
     Set-Content -LiteralPath (Join-Path $PackageRoot 'config.json') -Value $DefaultConfig -Encoding utf8

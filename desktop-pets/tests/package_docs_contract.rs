@@ -67,3 +67,29 @@ fn docs_explain_optional_all_pets_helper() {
         );
     }
 }
+
+#[test]
+fn docs_explain_unsigned_binaries_smartscreen_and_optional_signing() {
+    let readme = fs::read_to_string(assets().join("LEIA-ME.txt")).expect("readme");
+    let root_readme = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("repository root")
+            .join("README.md"),
+    )
+    .expect("repository readme");
+    let combined = format!("{readme}\n{root_readme}").to_lowercase();
+
+    for required in [
+        "sem assinatura digital",
+        "smartscreen",
+        "sign-portable.ps1",
+        "certificado",
+        "sha-256",
+    ] {
+        assert!(
+            combined.contains(required),
+            "missing signing doc phrase: {required}"
+        );
+    }
+}
