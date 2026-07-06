@@ -70,3 +70,37 @@ fn all_four_portable_packages_have_executable_config_docs_and_rainbow_hope() {
         );
     }
 }
+
+#[test]
+fn portable_release_has_download_zips_and_checksums() {
+    let root = repository_root();
+    let expected = [
+        "DesktopPets-Normal.zip",
+        "DesktopPets-Micro.zip",
+        "DesktopPets-Nano.zip",
+        "DesktopPets-Pico.zip",
+        "DesktopPets-Auxiliar-Todos-os-Pets.zip",
+    ];
+
+    let checksums = std::fs::read_to_string(root.join("CHECKSUMS-SHA256.txt"))
+        .expect("checksum manifest");
+    let readme = std::fs::read_to_string(root.join("README.md")).expect("repository readme");
+
+    for artifact in expected {
+        let path = root.join(artifact);
+        assert!(path.is_file(), "missing release ZIP {}", path.display());
+        assert!(
+            path.metadata().expect("zip metadata").len() > 1024,
+            "release ZIP is unexpectedly small: {}",
+            path.display()
+        );
+        assert!(
+            checksums.contains(artifact),
+            "checksum manifest does not mention {artifact}"
+        );
+        assert!(
+            readme.contains(artifact),
+            "README does not link directly to {artifact}"
+        );
+    }
+}

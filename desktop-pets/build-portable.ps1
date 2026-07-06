@@ -10,6 +10,7 @@ $RepositoryRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..'))
 $Manifest = Join-Path $ProjectRoot 'Cargo.toml'
 $OutputRoot = [IO.Path]::GetFullPath((Join-Path $RepositoryRoot 'Executar fora do Códex'))
 $ExpectedPrefix = $RepositoryRoot.TrimEnd('\') + '\'
+$ChecksumManifest = Join-Path $RepositoryRoot 'CHECKSUMS-SHA256.txt'
 
 if (-not $OutputRoot.StartsWith($ExpectedPrefix, [StringComparison]::OrdinalIgnoreCase)) {
     throw "O destino de empacotamento saiu do repositório: $OutputRoot"
@@ -66,6 +67,72 @@ function Invoke-Cargo {
     if ($LASTEXITCODE -ne 0) {
         throw "Cargo falhou com código $LASTEXITCODE`: cargo $($Arguments -join ' ')"
     }
+}
+
+function New-PortableZip {
+    param(
+        [Parameter(Mandatory)][string]$Source,
+        [Parameter(Mandatory)][string]$Destination,
+        [Parameter(Mandatory)][string]$RootName
+    )
+
+    $ResolvedSource = [IO.Path]::GetFullPath($Source)
+    if (-not $ResolvedSource.StartsWith($ExpectedPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Recusa em zipar origem fora do repositório: $ResolvedSource"
+    }
+    if (Test-Path -LiteralPath $Destination) {
+        Remove-Item -LiteralPath $Destination -Force
+    }
+
+    $TemporaryRoot = Join-Path $env:TEMP ("DesktopPetsZip-" + [guid]::NewGuid().ToString('N'))
+    try {
+        $WrappedRoot = Join-Path $TemporaryRoot $RootName
+        New-Item -ItemType Directory -Path $WrappedRoot -Force | Out-Null
+        Copy-Item -Path (Join-Path $ResolvedSource '*') -Destination $WrappedRoot -Recurse -Force
+        Compress-Archive -LiteralPath $WrappedRoot -DestinationPath $Destination -CompressionLevel Optimal -Force
+    } finally {
+        if (Test-Path -LiteralPath $TemporaryRoot) {
+            Remove-Item -LiteralPath $TemporaryRoot -Recurse -Force
+        }
+    }
+}
+
+function Update-PortableChecksums {
+    $ExistingRows = @()
+    if (Test-Path -LiteralPath $ChecksumManifest) {
+        $ExistingRows = Get-Content -LiteralPath $ChecksumManifest |
+            Where-Object { $_ -match '^\| `' -and $_ -notmatch 'DesktopPets-(Normal|Micro|Nano|Pico|Auxiliar-Todos-os-Pets)\.zip' }
+    }
+
+    $PortableArtifacts = @(
+        'DesktopPets-Normal.zip',
+        'DesktopPets-Micro.zip',
+        'DesktopPets-Nano.zip',
+        'DesktopPets-Pico.zip',
+        'DesktopPets-Auxiliar-Todos-os-Pets.zip'
+    )
+
+    $Rows = @(
+        '# Checksums SHA-256',
+        '',
+        'Use este arquivo para conferir se o download veio completo.',
+        '',
+        '| Arquivo | Tamanho | SHA-256 |',
+        '| --- | ---: | --- |'
+    )
+    $Rows += $ExistingRows
+
+    foreach ($Artifact in $PortableArtifacts) {
+        $Path = Join-Path $RepositoryRoot $Artifact
+        if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+            throw "Artefato ausente para checksum: $Path"
+        }
+        $Hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+        $Size = (Get-Item -LiteralPath $Path).Length
+        $Rows += "| ``$Artifact`` | $Size bytes | ``$Hash`` |"
+    }
+
+    Set-Content -LiteralPath $ChecksumManifest -Value $Rows -Encoding utf8
 }
 
 Initialize-MsvcEnvironment
@@ -163,6 +230,13 @@ $OptionalHelperRoot = Join-Path $OutputRoot 'Leves\Auxiliar opcional - Todos os 
 New-Item -ItemType Directory -Path $OptionalHelperRoot -Force | Out-Null
 Copy-Item -LiteralPath $HelperExecutable -Destination (Join-Path $OptionalHelperRoot 'AdicionarTodosOsPets.exe')
 Copy-Item -LiteralPath $HelperReadme -Destination (Join-Path $OptionalHelperRoot 'LEIA-ME-AUXILIAR.txt')
+
+New-PortableZip -Source (Join-Path $OutputRoot 'Normal') -Destination (Join-Path $RepositoryRoot 'DesktopPets-Normal.zip') -RootName 'Normal'
+New-PortableZip -Source (Join-Path $OutputRoot 'Leves\Micro') -Destination (Join-Path $RepositoryRoot 'DesktopPets-Micro.zip') -RootName 'Micro'
+New-PortableZip -Source (Join-Path $OutputRoot 'Leves\Nano') -Destination (Join-Path $RepositoryRoot 'DesktopPets-Nano.zip') -RootName 'Nano'
+New-PortableZip -Source (Join-Path $OutputRoot 'Leves\Pico') -Destination (Join-Path $RepositoryRoot 'DesktopPets-Pico.zip') -RootName 'Pico'
+New-PortableZip -Source $OptionalHelperRoot -Destination (Join-Path $RepositoryRoot 'DesktopPets-Auxiliar-Todos-os-Pets.zip') -RootName 'Auxiliar opcional - Todos os Pets'
+Update-PortableChecksums
 
 if (-not $SkipChecks) {
     Invoke-Cargo fmt --manifest-path $Manifest --check

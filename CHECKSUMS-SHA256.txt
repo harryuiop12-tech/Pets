@@ -20,3 +20,8 @@ Use este arquivo para conferir se o download veio completo.
 | `downloads/fusões/pedra-do-sol.zip` | 1394962 bytes | `31f660458f632a546dba34b599026c114ee1b1138a60d2df51faeed17d1f418a` |
 | `downloads/fusões/quartzo-fume.zip` | 1770515 bytes | `0f0656702f4cc115dccf08ff9cdc2a72b0d086e8e4f99eea291a5725c0534a4c` |
 | `downloads/fusões/sardonyx.zip` | 2094564 bytes | `412298d78cfd6b5cea4142d2e2e37b3690d5db5f242a8be1ca7cc2a0bb9c2cb1` |
+| `DesktopPets-Normal.zip` | 29383379 bytes | `c9883b6b45014fdbc1aba34179dc7239240e56cdab9fdbb0f4d26b7f01c17f48` |
+| `DesktopPets-Micro.zip` | 667811 bytes | `eaa38405ed96e86f5d2b24a984e5a3ee8fe9e9f3aa083a2d588e54aaf2b05e29` |
+| `DesktopPets-Nano.zip` | 510067 bytes | `a9cca322c80fdd551de9e14c2ce869e2b1a2254167095a502efca7adf5ef326f` |
+| `DesktopPets-Pico.zip` | 396201 bytes | `0ba04f32f4ea8edb32a840ed944a39ccf84a407e121ca58ea6d44fcd9d5bae46` |
+| `DesktopPets-Auxiliar-Todos-os-Pets.zip` | 27412155 bytes | `742d3be6b877b895a77c4a8876dd0b7319c38c24e3ecb0a5a0a919f3954c11e9` |

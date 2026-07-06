@@ -8,6 +8,18 @@ Repositorio publico dos pets to-RusH para baixar e instalar individualmente no C
 - [Catálogo completo](CATALOGO.md)
 - [Checksums SHA-256](CHECKSUMS-SHA256.txt)
 
+Executáveis autônomos para rodar fora do Códex, sem instalação:
+
+- [DesktopPets-Normal.zip](DesktopPets-Normal.zip)
+- [DesktopPets-Micro.zip](DesktopPets-Micro.zip)
+- [DesktopPets-Nano.zip](DesktopPets-Nano.zip)
+- [DesktopPets-Pico.zip](DesktopPets-Pico.zip)
+- [DesktopPets-Auxiliar-Todos-os-Pets.zip](DesktopPets-Auxiliar-Todos-os-Pets.zip)
+
+Baixe o ZIP da edição desejada, extraia a pasta inteira e execute o `.exe`
+dentro dela. Não mova somente o `.exe`: mantenha juntos `config.json`, a pasta
+`pets` e os documentos da edição.
+
 ## Prints do instalador
 
 ![Tela principal do instalador](docs/screenshots/instalador-principal.svg)
