@@ -82,8 +82,8 @@ fn portable_release_has_download_zips_and_checksums() {
         "DesktopPets-Auxiliar-Todos-os-Pets.zip",
     ];
 
-    let checksums = std::fs::read_to_string(root.join("CHECKSUMS-SHA256.txt"))
-        .expect("checksum manifest");
+    let checksums =
+        std::fs::read_to_string(root.join("CHECKSUMS-SHA256.txt")).expect("checksum manifest");
     let readme = std::fs::read_to_string(root.join("README.md")).expect("repository readme");
 
     for artifact in expected {

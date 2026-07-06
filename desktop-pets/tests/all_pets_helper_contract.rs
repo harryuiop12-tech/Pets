@@ -1,6 +1,6 @@
 use desktop_pets::all_pets_helper::{
-    EmbeddedPetSource, HelperError, InstallReport, detect_install_target, install_all_pets,
-    scan_codex_pet_sources,
+    EmbeddedPetSource, HelperError, InstallReport, detect_install_target, format_install_report,
+    install_all_pets, scan_codex_pet_sources,
 };
 use desktop_pets::embedded_pets::embedded_pets;
 use serde_json::Value;
@@ -189,6 +189,10 @@ fn install_all_pets_merges_embedded_and_codex_without_overwriting_existing_ids()
             skipped_invalid: 0,
             codex_absent: false,
             destination: target.pets_dir.clone(),
+            added_embedded_ids: vec!["zuko-chibi".to_owned()],
+            added_codex_ids: vec!["codex-only-test".to_owned()],
+            existing_ids: Vec::new(),
+            invalid_sources: Vec::new(),
         }
     );
     assert!(
@@ -247,6 +251,13 @@ fn install_all_pets_counts_existing_and_invalid_sources_and_cleans_staging() {
     assert_eq!(report.added_codex, 0);
     assert_eq!(report.skipped_existing, 2);
     assert_eq!(report.skipped_invalid, 1);
+    assert_eq!(report.existing_ids, vec!["rainbow-hope", "rainbow-hope"]);
+    assert!(
+        report
+            .invalid_sources
+            .iter()
+            .any(|source| source.contains("invalid-pet"))
+    );
     assert!(
         fs::read_dir(&target.pets_dir)
             .expect("read pets")
@@ -256,4 +267,33 @@ fn install_all_pets_counts_existing_and_invalid_sources_and_cleans_staging() {
                 .to_string_lossy()
                 .starts_with(".helper-"))
     );
+}
+
+#[test]
+fn formatted_install_report_lists_added_existing_and_invalid_items() {
+    let report = InstallReport {
+        added_embedded: 1,
+        added_codex: 1,
+        skipped_existing: 1,
+        skipped_invalid: 1,
+        codex_absent: false,
+        destination: PathBuf::from("C:/Pets"),
+        added_embedded_ids: vec!["zuko-chibi".to_owned()],
+        added_codex_ids: vec!["codex-only-test".to_owned()],
+        existing_ids: vec!["rainbow-hope".to_owned()],
+        invalid_sources: vec!["bad-pet".to_owned()],
+    };
+
+    let text = format_install_report(&report);
+
+    for expected in [
+        "zuko-chibi",
+        "codex-only-test",
+        "rainbow-hope",
+        "bad-pet",
+        "C:/Pets",
+        ".codex\\pets foi verificada",
+    ] {
+        assert!(text.contains(expected), "missing {expected}");
+    }
 }

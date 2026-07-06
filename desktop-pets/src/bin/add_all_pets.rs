@@ -1,16 +1,23 @@
 use desktop_pets::all_pets_helper::{
-    EmbeddedPetSource, InstallReport, detect_install_target, install_all_pets,
-    scan_codex_pet_sources,
+    EmbeddedPetSource, InstallReport, detect_install_target, format_install_report,
+    install_all_pets, scan_codex_pet_sources,
 };
 use desktop_pets::embedded_pets::embedded_pets;
+use desktop_pets::portable::{cli_requests_silent, report_path_next_to_pets};
 use std::env;
+use std::fs;
 use std::path::PathBuf;
 
 fn main() {
+    let silent = is_silent();
     match run() {
-        Ok(report) => show_message("Adicionar Todos os Pets", &format_report(&report), false),
+        Ok(report) => finish_success(&report, silent),
         Err(error) => {
-            show_message("Adicionar Todos os Pets", &error, true);
+            if silent {
+                eprintln!("{error}");
+            } else {
+                show_message("Adicionar Todos os Pets", &error, true);
+            }
             std::process::exit(1);
         }
     }
@@ -40,6 +47,31 @@ fn run() -> Result<InstallReport, String> {
     install_all_pets(&target, &embedded, &codex_sources).map_err(|error| error.to_string())
 }
 
+fn finish_success(report: &InstallReport, silent: bool) {
+    let text = format_install_report(report);
+    if silent {
+        let path = report_path(&report.destination);
+        if let Err(error) = fs::write(&path, &text) {
+            eprintln!(
+                "Não foi possível salvar relatório {}: {error}",
+                path.display()
+            );
+        }
+        println!("{text}");
+    } else {
+        show_message("Adicionar Todos os Pets", &text, false);
+    }
+}
+
+fn is_silent() -> bool {
+    let env_value = env::var_os("DESKTOP_PETS_HELPER_SILENT");
+    cli_requests_silent(env::args(), env_value.as_deref())
+}
+
+fn report_path(pets_dir: &std::path::Path) -> PathBuf {
+    report_path_next_to_pets(pets_dir, "relatorio-adicionar-todos-os-pets.txt")
+}
+
 fn codex_pets_root() -> PathBuf {
     if let Some(override_root) = env::var_os("DESKTOP_PETS_CODEX_PETS_DIR") {
         return PathBuf::from(override_root);
@@ -49,28 +81,6 @@ fn codex_pets_root() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
         .join(".codex")
         .join("pets")
-}
-
-fn format_report(report: &InstallReport) -> String {
-    let codex_status = if report.codex_absent {
-        "A pasta .codex\\pets não foi encontrada."
-    } else {
-        "A pasta .codex\\pets foi verificada sem ser modificada."
-    };
-    format!(
-        "Pets adicionados do catálogo embutido: {}\n\
-         Pets adicionados do Codex: {}\n\
-         Pets já existentes ignorados: {}\n\
-         Pets inválidos ignorados: {}\n\
-         {}\n\n\
-         Destino:\n{}",
-        report.added_embedded,
-        report.added_codex,
-        report.skipped_existing,
-        report.skipped_invalid,
-        codex_status,
-        report.destination.display()
-    )
 }
 
 #[cfg(windows)]

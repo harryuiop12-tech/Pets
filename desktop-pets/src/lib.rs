@@ -7,4 +7,5 @@ pub mod edition;
 pub mod embedded_pets;
 pub mod library;
 pub mod pet;
+pub mod portable;
 pub mod windows;

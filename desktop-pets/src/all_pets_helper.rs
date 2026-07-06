@@ -77,13 +77,17 @@ pub struct InstallReport {
     pub skipped_invalid: usize,
     pub codex_absent: bool,
     pub destination: PathBuf,
+    pub added_embedded_ids: Vec<String>,
+    pub added_codex_ids: Vec<String>,
+    pub existing_ids: Vec<String>,
+    pub invalid_sources: Vec<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum ImportOutcome {
-    Added,
-    Existing,
-    Invalid,
+    Added(String),
+    Existing(String),
+    Invalid(String),
 }
 
 pub fn scan_codex_pet_sources(root: &Path) -> Result<CodexPetSources, HelperError> {
@@ -126,21 +130,43 @@ pub fn install_all_pets(
         skipped_invalid: 0,
         codex_absent: codex.absent,
         destination: target.pets_dir.clone(),
+        added_embedded_ids: Vec::new(),
+        added_codex_ids: Vec::new(),
+        existing_ids: Vec::new(),
+        invalid_sources: Vec::new(),
     };
 
     for pet in embedded {
         match import_embedded_pet(&library, target, pet)? {
-            ImportOutcome::Added => report.added_embedded += 1,
-            ImportOutcome::Existing => report.skipped_existing += 1,
-            ImportOutcome::Invalid => report.skipped_invalid += 1,
+            ImportOutcome::Added(id) => {
+                report.added_embedded += 1;
+                report.added_embedded_ids.push(id);
+            }
+            ImportOutcome::Existing(id) => {
+                report.skipped_existing += 1;
+                report.existing_ids.push(id);
+            }
+            ImportOutcome::Invalid(source) => {
+                report.skipped_invalid += 1;
+                report.invalid_sources.push(source);
+            }
         }
     }
 
     for source in &codex.sources {
         match import_directory_source(&library, &source.path) {
-            ImportOutcome::Added => report.added_codex += 1,
-            ImportOutcome::Existing => report.skipped_existing += 1,
-            ImportOutcome::Invalid => report.skipped_invalid += 1,
+            ImportOutcome::Added(id) => {
+                report.added_codex += 1;
+                report.added_codex_ids.push(id);
+            }
+            ImportOutcome::Existing(id) => {
+                report.skipped_existing += 1;
+                report.existing_ids.push(id);
+            }
+            ImportOutcome::Invalid(source) => {
+                report.skipped_invalid += 1;
+                report.invalid_sources.push(source);
+            }
         }
     }
 
@@ -166,7 +192,11 @@ fn import_embedded_pet(
 
 fn write_embedded_package(package: &Path, pet: &EmbeddedPetSource) -> Result<(), HelperError> {
     if pet.manifest_name != "pet.json" || !is_simple_file_name(pet.spritesheet_name) {
-        return Ok(());
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("embedded pet has unsafe file names: {}", pet.id),
+        )
+        .into());
     }
     fs::create_dir_all(package)?;
     fs::write(package.join(pet.manifest_name), pet.manifest)?;
@@ -176,9 +206,9 @@ fn write_embedded_package(package: &Path, pet: &EmbeddedPetSource) -> Result<(),
 
 fn import_directory_source(library: &PetLibrary, source: &Path) -> ImportOutcome {
     match library.import(source, ReplacePolicy::Reject) {
-        Ok(_) => ImportOutcome::Added,
-        Err(LibraryError::AlreadyExists(_)) => ImportOutcome::Existing,
-        Err(_) => ImportOutcome::Invalid,
+        Ok(manifest) => ImportOutcome::Added(manifest.id),
+        Err(LibraryError::AlreadyExists(id)) => ImportOutcome::Existing(id),
+        Err(_) => ImportOutcome::Invalid(source.display().to_string()),
     }
 }
 
@@ -187,4 +217,42 @@ fn is_simple_file_name(name: &str) -> bool {
         .file_name()
         .and_then(|file_name| file_name.to_str())
         .is_some_and(|file_name| file_name == name)
+}
+
+pub fn format_install_report(report: &InstallReport) -> String {
+    let codex_status = if report.codex_absent {
+        "A pasta .codex\\pets não foi encontrada."
+    } else {
+        "A pasta .codex\\pets foi verificada sem ser modificada."
+    };
+    format!(
+        "Pets adicionados do catálogo embutido: {}\n{}\n\n\
+         Pets adicionados do Codex: {}\n{}\n\n\
+         Pets já existentes ignorados: {}\n{}\n\n\
+         Pets inválidos ignorados: {}\n{}\n\n\
+         {}\n\n\
+         Destino:\n{}",
+        report.added_embedded,
+        bullet_list(&report.added_embedded_ids),
+        report.added_codex,
+        bullet_list(&report.added_codex_ids),
+        report.skipped_existing,
+        bullet_list(&report.existing_ids),
+        report.skipped_invalid,
+        bullet_list(&report.invalid_sources),
+        codex_status,
+        report.destination.display()
+    )
+}
+
+fn bullet_list(items: &[String]) -> String {
+    if items.is_empty() {
+        "  (nenhum)".to_owned()
+    } else {
+        items
+            .iter()
+            .map(|item| format!("  - {item}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
 }
