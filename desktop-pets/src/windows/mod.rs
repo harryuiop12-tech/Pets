@@ -32,6 +32,47 @@ pub fn directory_scope_id(path: &Path) -> String {
     format!("{hash:016x}")
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct AboutInfo<'a> {
+    pub edition_name: &'a str,
+    pub root: &'a Path,
+    pub pet_count: usize,
+    pub active_pet_id: &'a str,
+    pub size_percent: u16,
+    pub movement: MovementMode,
+}
+
+pub fn about_text(info: &AboutInfo<'_>) -> String {
+    format!(
+        "Desktop Pets\n\n\
+         Edição: {}\n\
+         Pasta portátil:\n{}\n\n\
+         Pets disponíveis: {}\n\
+         Pet ativo: {}\n\
+         Tamanho: {}%\n\
+         Movimento: {}\n\n\
+         Este programa é portátil: mantenha o executável, config.json e a pasta pets juntos.\n\
+         Para conferir arquivos ausentes ou corrompidos, use VerificarIntegridadePets.exe na mesma pasta.",
+        info.edition_name,
+        info.root.display(),
+        info.pet_count,
+        info.active_pet_id,
+        info.size_percent,
+        movement_name(info.movement)
+    )
+}
+
+fn movement_name(movement: MovementMode) -> &'static str {
+    match movement {
+        MovementMode::Fixed => "fixed",
+        MovementMode::BottomStrip => "bottom-strip",
+        MovementMode::Line => "line",
+        MovementMode::WholeScreen => "whole-screen",
+        MovementMode::BetweenMonitors => "between-monitors",
+        MovementMode::SemiFixed => "semi-fixed",
+    }
+}
+
 #[cfg(windows)]
 pub fn run(edition: Edition) -> Result<(), String> {
     app::run(edition)

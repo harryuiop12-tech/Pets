@@ -1,5 +1,5 @@
 use super::metrics::SystemMetrics;
-use super::{command_to_movement, directory_scope_id};
+use super::{AboutInfo, about_text, command_to_movement, directory_scope_id};
 use crate::behavior::mood::{MoodEngine, SAMPLE_INTERVAL_MS};
 use crate::behavior::movement::{Motion, MovementPlanner, Rect as WorkRect, Size};
 use crate::config::{
@@ -13,6 +13,7 @@ use std::cell::RefCell;
 use std::ffi::c_void;
 use std::mem::{size_of, zeroed};
 use std::path::PathBuf;
+use std::process::Command;
 use std::ptr::{null, null_mut};
 use std::sync::Arc;
 use std::time::Instant;
@@ -60,6 +61,8 @@ const COMMAND_STARTUP_THIS: u32 = 602;
 const COMMAND_STARTUP_ALL: u32 = 603;
 const COMMAND_SET_POINT_A: u32 = 700;
 const COMMAND_SET_POINT_B: u32 = 701;
+const COMMAND_ABOUT: u32 = 800;
+const COMMAND_VERIFY_INTEGRITY: u32 = 801;
 const SIZE_PRESETS: [u16; 8] = [20, 50, 75, 100, 125, 150, 175, 200];
 
 thread_local! {
@@ -67,6 +70,7 @@ thread_local! {
 }
 
 struct AppContext {
+    root_dir: PathBuf,
     config_path: PathBuf,
     config: AppConfig,
     library: PetLibrary,
@@ -181,6 +185,7 @@ fn run_coordinator(
 
     APP.with(|app| {
         *app.borrow_mut() = Some(AppContext {
+            root_dir: exe_dir.clone(),
             config_path,
             config,
             library,
@@ -835,6 +840,14 @@ fn show_context_menu(hwnd: HWND, pet: &mut PetWindow) {
         }
 
         AppendMenuW(root, MF_SEPARATOR, 0, null());
+        append_item(
+            root,
+            COMMAND_VERIFY_INTEGRITY,
+            "Verificar integridade",
+            false,
+        );
+        append_item(root, COMMAND_ABOUT, "Sobre / Ajuda", false);
+        AppendMenuW(root, MF_SEPARATOR, 0, null());
         append_item(root, COMMAND_CLOSE, "Fechar este pet", false);
         if profile.can_close_all {
             append_item(root, COMMAND_CLOSE_ALL, "Fechar todos", false);
@@ -950,6 +963,8 @@ fn handle_command(hwnd: HWND, pet: &mut PetWindow, command: u32, pets: &[crate::
         COMMAND_STARTUP_LAST => set_startup(StartupPolicy::Last),
         COMMAND_STARTUP_THIS => set_startup(StartupPolicy::Specific(pet.instance_id)),
         COMMAND_STARTUP_ALL => set_startup(StartupPolicy::All),
+        COMMAND_ABOUT => show_about(hwnd, pet),
+        COMMAND_VERIFY_INTEGRITY => launch_integrity_checker(hwnd),
         COMMAND_CLOSE => unsafe {
             DestroyWindow(hwnd);
         },
@@ -965,6 +980,56 @@ fn handle_command(hwnd: HWND, pet: &mut PetWindow, command: u32, pets: &[crate::
             }
         }
         _ => {}
+    }
+}
+
+fn show_about(hwnd: HWND, pet: &PetWindow) {
+    let text = APP.with(|app| {
+        let app = app.borrow();
+        let Some(context) = app.as_ref() else {
+            return "Desktop Pets\n\nContexto da aplicação indisponível.".to_owned();
+        };
+        let pet_count = context.library.discover().map_or(0, |pets| pets.len());
+        about_text(&AboutInfo {
+            edition_name: context.profile.display_name,
+            root: &context.root_dir,
+            pet_count,
+            active_pet_id: &pet.pet_id,
+            size_percent: pet.size_percent,
+            movement: pet.movement,
+        })
+    });
+    show_information(hwnd, &text);
+}
+
+fn launch_integrity_checker(hwnd: HWND) {
+    let checker = APP.with(|app| {
+        app.borrow()
+            .as_ref()
+            .map(|context| context.root_dir.join("VerificarIntegridadePets.exe"))
+    });
+    let Some(checker) = checker else {
+        show_error(hwnd, "Contexto da aplicação indisponível.");
+        return;
+    };
+    if !checker.is_file() {
+        show_information(
+            hwnd,
+            "VerificarIntegridadePets.exe não foi encontrado na mesma pasta.",
+        );
+        return;
+    }
+    if let Err(error) = Command::new(&checker).spawn() {
+        show_error(
+            hwnd,
+            &format!(
+                "Não foi possível abrir {}:\n{error}",
+                checker
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("VerificarIntegridadePets.exe")
+            ),
+        );
     }
 }
 
