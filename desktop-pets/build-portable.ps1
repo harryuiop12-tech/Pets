@@ -219,6 +219,14 @@ foreach ($Package in $Packages) {
     Set-Content -LiteralPath (Join-Path $PackageRoot 'config.json') -Value $DefaultConfig -Encoding utf8
 }
 
+$IntegrityExecutable = Join-Path $env:CARGO_TARGET_DIR 'release\VerificarIntegridadePets.exe'
+if (-not (Test-Path -LiteralPath $IntegrityExecutable -PathType Leaf)) {
+    throw "Executável do verificador de integridade ausente: $IntegrityExecutable"
+}
+foreach ($Package in $Packages) {
+    Copy-Item -LiteralPath $IntegrityExecutable -Destination (Join-Path $OutputRoot $Package.Relative 'VerificarIntegridadePets.exe')
+}
+
 $HelperExecutable = Join-Path $env:CARGO_TARGET_DIR 'release\AdicionarTodosOsPets.exe'
 if (-not (Test-Path -LiteralPath $HelperExecutable -PathType Leaf)) {
     throw "Executável do auxiliar ausente: $HelperExecutable"
