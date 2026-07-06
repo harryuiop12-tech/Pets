@@ -33,6 +33,10 @@ path = "src/bin/add_all_pets.rs"
 name = "VerificarIntegridadePets"
 path = "src/bin/verify_integrity.rs"
 
+[[bin]]
+name = "ConfigurarDesktopPets"
+path = "src/bin/configure_pets.rs"
+
 [dependencies]
 image = { version = "0.25.10", default-features = false, features = ["webp"] }
 serde = { version = "1.0.228", features = ["derive"] }

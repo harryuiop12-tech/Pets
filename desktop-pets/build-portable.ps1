@@ -227,6 +227,14 @@ foreach ($Package in $Packages) {
     Copy-Item -LiteralPath $IntegrityExecutable -Destination (Join-Path $OutputRoot $Package.Relative 'VerificarIntegridadePets.exe')
 }
 
+$ConfiguratorExecutable = Join-Path $env:CARGO_TARGET_DIR 'release\ConfigurarDesktopPets.exe'
+if (-not (Test-Path -LiteralPath $ConfiguratorExecutable -PathType Leaf)) {
+    throw "Executável do configurador ausente: $ConfiguratorExecutable"
+}
+foreach ($Package in $Packages) {
+    Copy-Item -LiteralPath $ConfiguratorExecutable -Destination (Join-Path $OutputRoot $Package.Relative 'ConfigurarDesktopPets.exe')
+}
+
 $HelperExecutable = Join-Path $env:CARGO_TARGET_DIR 'release\AdicionarTodosOsPets.exe'
 if (-not (Test-Path -LiteralPath $HelperExecutable -PathType Leaf)) {
     throw "Executável do auxiliar ausente: $HelperExecutable"

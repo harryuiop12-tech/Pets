@@ -3,6 +3,7 @@
 pub mod all_pets_helper;
 pub mod behavior;
 pub mod config;
+pub mod configurator;
 pub mod edition;
 pub mod embedded_pets;
 pub mod integrity;
