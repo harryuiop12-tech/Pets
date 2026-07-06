@@ -21,9 +21,14 @@ pub struct ResourceSample {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mood {
     Calm,
+    IdleResting,
     Focused,
     Occupied,
     Exhausted,
+    Startled,
+    Celebrating,
+    Curious,
+    Tired,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +49,7 @@ pub struct MoodEngine {
     candidate: Option<(Mood, u64)>,
     rng: XorShift64,
     next_random_event_at: u64,
+    previous_pressure: Option<f32>,
 }
 
 impl MoodEngine {
@@ -56,6 +62,7 @@ impl MoodEngine {
             candidate: None,
             rng,
             next_random_event_at,
+            previous_pressure: None,
         }
     }
 
@@ -63,6 +70,7 @@ impl MoodEngine {
         let Ok(sample) = sample else {
             self.current = Mood::Calm;
             self.candidate = None;
+            self.previous_pressure = None;
             return MoodDecision {
                 mood: Mood::Calm,
                 animation: calm_animation(now_ms),
@@ -70,14 +78,37 @@ impl MoodEngine {
         };
 
         self.prune_baseline(now_ms);
+        let pressure = combined_pressure(sample);
+        let previous_pressure = self.previous_pressure.replace(pressure);
         let target = self.target_mood(sample);
         self.baseline.push_back((now_ms, sample));
         self.stabilize(target, now_ms);
 
+        if previous_pressure.is_some_and(|previous| pressure - previous >= 0.35) {
+            self.candidate = None;
+            return MoodDecision {
+                mood: Mood::Startled,
+                animation: PetState::Jumping,
+            };
+        }
+        if previous_pressure.is_some_and(|previous| previous >= 0.65 && pressure <= 0.25) {
+            self.candidate = None;
+            return MoodDecision {
+                mood: Mood::Celebrating,
+                animation: PetState::Waving,
+            };
+        }
+
         let mut animation = animation_for(self.current, now_ms);
         if now_ms >= self.next_random_event_at {
             self.next_random_event_at = now_ms.saturating_add(next_event_delay(&mut self.rng));
-            if matches!(self.current, Mood::Calm | Mood::Focused) {
+            if matches!(self.current, Mood::Calm | Mood::IdleResting | Mood::Focused) {
+                if self.rng.next().is_multiple_of(3) {
+                    return MoodDecision {
+                        mood: Mood::Curious,
+                        animation: PetState::Review,
+                    };
+                }
                 animation = if self.rng.next().is_multiple_of(2) {
                     PetState::Waving
                 } else {
@@ -131,8 +162,13 @@ impl MoodEngine {
             0.38
         };
 
+        if self.baseline.len() >= 3 && low_pressure_history(&self.baseline) && absolute <= 0.25 {
+            return Mood::IdleResting;
+        }
         if score >= occupied_threshold {
             Mood::Occupied
+        } else if self.baseline.len() >= 3 && score >= 0.55 {
+            Mood::Tired
         } else if score >= focused_threshold {
             Mood::Focused
         } else {
@@ -191,10 +227,23 @@ impl Default for MoodEngine {
 fn animation_for(mood: Mood, now_ms: u64) -> PetState {
     match mood {
         Mood::Calm => calm_animation(now_ms),
+        Mood::IdleResting => PetState::Waiting,
         Mood::Focused => PetState::Review,
         Mood::Occupied => PetState::Running,
         Mood::Exhausted => PetState::Failed,
+        Mood::Startled => PetState::Jumping,
+        Mood::Celebrating => PetState::Waving,
+        Mood::Curious => PetState::Review,
+        Mood::Tired => PetState::Failed,
     }
+}
+
+fn low_pressure_history(baseline: &VecDeque<(u64, ResourceSample)>) -> bool {
+    baseline
+        .iter()
+        .rev()
+        .take(3)
+        .all(|(_, sample)| combined_pressure(*sample) <= 0.25)
 }
 
 fn calm_animation(now_ms: u64) -> PetState {

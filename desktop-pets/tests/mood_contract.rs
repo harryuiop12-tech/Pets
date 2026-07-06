@@ -1,5 +1,5 @@
 use desktop_pets::behavior::mood::{
-    EXHAUSTED_DWELL_MS, Mood, MoodEngine, ResourceSample, combined_pressure,
+    EXHAUSTED_DWELL_MS, MOOD_DWELL_MS, Mood, MoodEngine, ResourceSample, combined_pressure,
 };
 use desktop_pets::pet::PetState;
 
@@ -64,12 +64,76 @@ fn random_events_are_deterministic_and_only_interrupt_low_pressure_moods() {
     calm.update(0, Ok(sample(5.0, 20.0)));
     let event_at = calm.next_random_event_at();
     let event = calm.update(event_at, Ok(sample(5.0, 20.0))).animation;
-    assert!(matches!(event, PetState::Waving | PetState::Jumping));
+    assert!(matches!(
+        event,
+        PetState::Waving | PetState::Jumping | PetState::Review
+    ));
 
     let mut overloaded = MoodEngine::with_seed(17);
     overloaded.update(0, Ok(sample(99.0, 99.0)));
     overloaded.update(EXHAUSTED_DWELL_MS, Ok(sample(99.0, 99.0)));
     let event_at = overloaded.next_random_event_at();
     let decision = overloaded.update(event_at, Ok(sample(99.0, 99.0)));
+    assert_eq!(decision.animation, PetState::Failed);
+}
+
+#[test]
+fn sustained_low_pressure_becomes_idle_resting() {
+    let mut engine = MoodEngine::with_seed(19);
+    engine.update(0, Ok(sample(5.0, 10.0)));
+    engine.update(1_000, Ok(sample(5.0, 10.0)));
+    engine.update(2_000, Ok(sample(5.0, 10.0)));
+    engine.update(3_000, Ok(sample(5.0, 10.0)));
+
+    let decision = engine.update(3_000 + MOOD_DWELL_MS, Ok(sample(5.0, 10.0)));
+
+    assert_eq!(decision.mood, Mood::IdleResting);
+    assert_eq!(decision.animation, PetState::Waiting);
+}
+
+#[test]
+fn sudden_pressure_spike_becomes_startled() {
+    let mut engine = MoodEngine::with_seed(23);
+    engine.update(0, Ok(sample(5.0, 10.0)));
+
+    let decision = engine.update(1_000, Ok(sample(80.0, 80.0)));
+
+    assert_eq!(decision.mood, Mood::Startled);
+    assert_eq!(decision.animation, PetState::Jumping);
+}
+
+#[test]
+fn pressure_relief_becomes_celebrating() {
+    let mut engine = MoodEngine::with_seed(29);
+    engine.update(0, Ok(sample(90.0, 90.0)));
+
+    let decision = engine.update(1_000, Ok(sample(5.0, 10.0)));
+
+    assert_eq!(decision.mood, Mood::Celebrating);
+    assert_eq!(decision.animation, PetState::Waving);
+}
+
+#[test]
+fn random_low_pressure_event_can_be_curious() {
+    let mut engine = MoodEngine::with_seed(31);
+    engine.update(0, Ok(sample(5.0, 10.0)));
+
+    let decision = engine.update(engine.next_random_event_at(), Ok(sample(5.0, 10.0)));
+
+    assert_eq!(decision.mood, Mood::Curious);
+    assert_eq!(decision.animation, PetState::Review);
+}
+
+#[test]
+fn sustained_medium_pressure_becomes_tired() {
+    let mut engine = MoodEngine::with_seed(37);
+    engine.update(0, Ok(sample(60.0, 60.0)));
+    engine.update(1_000, Ok(sample(60.0, 60.0)));
+    engine.update(2_000, Ok(sample(60.0, 60.0)));
+    engine.update(3_000, Ok(sample(60.0, 60.0)));
+
+    let decision = engine.update(3_000 + MOOD_DWELL_MS, Ok(sample(60.0, 60.0)));
+
+    assert_eq!(decision.mood, Mood::Tired);
     assert_eq!(decision.animation, PetState::Failed);
 }
