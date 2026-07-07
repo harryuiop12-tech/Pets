@@ -2,6 +2,7 @@ use desktop_pets::config::AppConfig;
 use desktop_pets::integrity::{Severity, check_installation, format_integrity_report};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use tempfile::TempDir;
 
 fn repo_root() -> PathBuf {
@@ -96,4 +97,28 @@ fn formatted_integrity_report_summarizes_status_root_and_issues() {
     assert!(text.contains("Status: OK"));
     assert!(text.contains("Pets verificados: 1"));
     assert!(text.contains(&package.path().display().to_string()));
+}
+
+#[test]
+fn silent_binary_writes_integrity_report_even_when_package_is_valid() {
+    let package = create_valid_package();
+    let binary = package.path().join("VerificarIntegridadePets.exe");
+    fs::copy(env!("CARGO_BIN_EXE_VerificarIntegridadePets"), &binary)
+        .expect("copy integrity checker binary");
+
+    let output = Command::new(&binary)
+        .arg("--silent")
+        .output()
+        .expect("run integrity checker");
+
+    assert!(
+        output.status.success(),
+        "stdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report_path = package.path().join("relatorio-integridade-pets.txt");
+    let text = fs::read_to_string(report_path).expect("integrity report text");
+    assert!(text.contains("Status: OK"));
+    assert!(text.contains("Pets verificados: 1"));
 }

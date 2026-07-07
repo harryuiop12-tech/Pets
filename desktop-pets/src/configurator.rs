@@ -69,29 +69,29 @@ pub fn apply_configuration(
     }
 
     let active_index = active_instance_index(&config);
-    if let Some(pet_id) = options.pet_id {
-        if config.instances[active_index].pet_id != pet_id {
-            config.instances[active_index].pet_id = pet_id;
-            changed_fields.push("pet".to_owned());
-        }
+    if let Some(pet_id) = options.pet_id
+        && config.instances[active_index].pet_id != pet_id
+    {
+        config.instances[active_index].pet_id = pet_id;
+        changed_fields.push("pet".to_owned());
     }
-    if let Some(size_percent) = options.size_percent {
-        if config.instances[active_index].size_percent != size_percent {
-            config.instances[active_index].size_percent = size_percent;
-            changed_fields.push("size".to_owned());
-        }
+    if let Some(size_percent) = options.size_percent
+        && config.instances[active_index].size_percent != size_percent
+    {
+        config.instances[active_index].size_percent = size_percent;
+        changed_fields.push("size".to_owned());
     }
-    if let Some(movement) = options.movement {
-        if config.instances[active_index].movement != movement {
-            config.instances[active_index].movement = movement;
-            changed_fields.push("movement".to_owned());
-        }
+    if let Some(movement) = options.movement
+        && config.instances[active_index].movement != movement
+    {
+        config.instances[active_index].movement = movement;
+        changed_fields.push("movement".to_owned());
     }
-    if let Some(startup) = options.startup {
-        if config.startup != startup {
-            config.startup = startup;
-            changed_fields.push("startup".to_owned());
-        }
+    if let Some(startup) = options.startup
+        && config.startup != startup
+    {
+        config.startup = startup;
+        changed_fields.push("startup".to_owned());
     }
 
     let backup_path = if config_path.is_file() && !changed_fields.is_empty() {

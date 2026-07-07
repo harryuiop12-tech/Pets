@@ -132,7 +132,9 @@ function Update-PortableChecksums {
         $Rows += "| ``$Artifact`` | $Size bytes | ``$Hash`` |"
     }
 
-    Set-Content -LiteralPath $ChecksumManifest -Value $Rows -Encoding utf8
+    $NormalizedRows = $Rows | ForEach-Object { $_.TrimEnd() }
+    $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [IO.File]::WriteAllText($ChecksumManifest, (($NormalizedRows -join "`n") + "`n"), $Utf8NoBom)
 }
 
 Initialize-MsvcEnvironment

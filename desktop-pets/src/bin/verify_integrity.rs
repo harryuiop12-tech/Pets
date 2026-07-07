@@ -11,7 +11,7 @@ fn main() {
     let report = check_installation(&root);
     let text = format_integrity_report(&report);
 
-    if !report.is_ok() {
+    if silent || !report.is_ok() {
         let report_path = root.join("relatorio-integridade-pets.txt");
         if let Err(error) = fs::write(&report_path, &text) {
             eprintln!(

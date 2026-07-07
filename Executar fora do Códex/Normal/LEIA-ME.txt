@@ -56,6 +56,20 @@ ARQUIVOS LOCAIS
 config.json guarda posição, tamanho, pet e preferências da própria edição.
 pets contém a biblioteca portátil.
 DIFERENCAS-ENTRE-EDICOES.txt explica todas as diferenças.
+DesktopPets.ico é o ícone visual da edição.
+
+SEGURANÇA, SMARTSCREEN E ASSINATURA
+
+Os executáveis portáteis são gerados sem assinatura digital por padrão. Por
+isso, o Windows SmartScreen pode mostrar aviso ao abrir um arquivo baixado da
+internet. Isso não transforma o arquivo em instalador: ele continua portátil e
+autossuficiente.
+
+Confira sempre se o download veio do repositório oficial Rainbow-Hope/Pets e
+compare o SHA-256 no arquivo CHECKSUMS-SHA256.txt. Quem tiver certificado de
+assinatura de código pode usar o script desktop-pets\sign-portable.ps1 no
+repositório para assinar os .exe depois de gerar os pacotes. Os ZIPs são
+conferidos pelo SHA-256.
 
 PROBLEMAS
 
